@@ -9,6 +9,7 @@ include_directories(src/includes)
 
 find_package(SDL2 REQUIRED)
 
-add_executable(rdoom src/main.cpp)
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/**/*.cpp")
+add_executable(rdoom src/main.cpp ${SOURCES})
 
 target_link_libraries(rdoom PRIVATE SDL2::SDL2)
