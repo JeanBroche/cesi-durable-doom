@@ -25,34 +25,33 @@ Canvas::Canvas(Window *window)
   });
 }
 
-uint32_t Canvas::width() const { return this->width_; }
-uint32_t Canvas::height() const { return this->height_; }
+int Canvas::width() const { return this->width_; }
+int Canvas::height() const { return this->height_; }
 std::vector<Color> &Canvas::pixels() { return this->pixels_; }
 
 void Canvas::clear(const Color &color) { std::fill(this->pixels_.begin(), this->pixels_.end(), color); }
 
-void Canvas::put(uint32_t x, uint32_t y, const Color &color) {
+void Canvas::put(int x, int y, const Color &color) {
   x = x / SIZE_SCALE;
   y = y / SIZE_SCALE;
-  if (x < this->width_ && y < this->height_) {
+  if (x >= 0 && x < this->width_ && y >= 0 && y < this->height_)
     this->pixels_[y * this->width_ + x] = color;
-  }
 }
 
-void Canvas::rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const Color &color, bool fill, int border_width) {
+void Canvas::rect(int x, int y, int w, int h, const Color &color, bool fill, int border_width) {
   if (fill) {
-    for (uint32_t i = 0; i < h; ++i) {
-      for (uint32_t j = 0; j < w; ++j) {
+    for (int i = 0; i < h; ++i) {
+      for (int j = 0; j < w; ++j) {
         this->put(x + j, y + i, color);
       }
     }
   } else {
     for (int i = 0; i < border_width; ++i) {
-      for (uint32_t j = 0; j < w; ++j) {
+      for (int j = 0; j < w; ++j) {
         this->put(x + j, y + i, color);
         this->put(x + j, y + h - 1 - i, color);
       }
-      for (uint32_t j = 0; j < h; ++j) {
+      for (int j = 0; j < h; ++j) {
         this->put(x + i, y + j, color);
         this->put(x + w - 1 - i, y + j, color);
       }
@@ -60,7 +59,7 @@ void Canvas::rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const Color &c
   }
 }
 
-void Canvas::line(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, const Color &color, int width) {
+void Canvas::line(int x1, int y1, int x2, int y2, const Color &color, int width) {
   // Bresenham's line algorithm
   int dx = abs(int(x2) - int(x1));
   int dy = abs(int(y2) - int(y1));
@@ -89,7 +88,7 @@ void Canvas::line(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, const Colo
   }
 }
 
-void Canvas::circle(uint32_t x, uint32_t y, uint32_t r, const Color &color, bool fill, int border_width) {
+void Canvas::circle(int x, int y, int r, const Color &color, bool fill, int border_width) {
   int x0 = x;
   int y0 = y;
   int radius = r;
@@ -121,8 +120,7 @@ void Canvas::circle(uint32_t x, uint32_t y, uint32_t r, const Color &color, bool
   }
 }
 
-void Canvas::ellipse(uint32_t x, uint32_t y, uint32_t rx, uint32_t ry, const Color &color, bool fill,
-                     int border_width) {
+void Canvas::ellipse(int x, int y, int rx, int ry, const Color &color, bool fill, int border_width) {
   int x0 = x;
   int y0 = y;
 
@@ -154,8 +152,7 @@ void Canvas::ellipse(uint32_t x, uint32_t y, uint32_t rx, uint32_t ry, const Col
   }
 }
 
-void Canvas::triangle(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, uint32_t x3, uint32_t y3, const Color &color,
-                      bool fill, int border_width) {
+void Canvas::triangle(int x1, int y1, int x2, int y2, int x3, int y3, const Color &color, bool fill, int border_width) {
   if (fill) {
     // Barycentric coordinates method
     int minX = std::min({x1, x2, x3});
