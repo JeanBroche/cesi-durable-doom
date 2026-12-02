@@ -13,4 +13,5 @@ find_package(SDL2_ttf REQUIRED)
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/**/*.cpp")
 add_executable(rdoom src/main.cpp ${SOURCES})
 
-target_link_libraries(rdoom PRIVATE SDL2::SDL2 SDL2_ttf)
+target_link_libraries(rdoom PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+target_compile_definitions(rdoom PRIVATE ASSET_DIR="${CMAKE_SOURCE_DIR}/assets")

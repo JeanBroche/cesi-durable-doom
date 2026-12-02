@@ -1,9 +1,18 @@
 #include "render/canvas.hpp"
 #include <algorithm>
+#include <stdexcept>
+
+#ifndef ASSET_DIR
+#define ASSET_DIR "assets"
+#endif
+#define FONT_PATH ASSET_DIR "/fonts/Silkscreen/Silkscreen-Regular.ttf"
 
 Canvas::Canvas(Window *window)
     : width_(window->width() / SIZE_SCALE), height_(window->height() / SIZE_SCALE),
       pixels_(width_ * height_, Color(0, 0, 0, 255)), window_(window), renderer_(nullptr), texture_(nullptr) {
+  if (TTF_Init() != 0)
+    throw std::runtime_error(std::string("TTF_Init failed: ") + TTF_GetError());
+
   this->renderer_ = SDL_CreateRenderer(this->window_->get(), -1, SDL_RENDERER_PRESENTVSYNC);
 
   SDL_RenderSetLogicalSize(this->renderer_, this->width_, this->height_);
@@ -23,6 +32,29 @@ Canvas::Canvas(Window *window)
       SDL_RenderSetLogicalSize(this->renderer_, this->width_, this->height_);
     }
   });
+}
+
+Canvas::~Canvas() {
+  for (auto &[size, font] : this->fonts_)
+    TTF_CloseFont(font);
+  this->fonts_.clear();
+  if (this->texture_)
+    SDL_DestroyTexture(this->texture_);
+  if (this->renderer_)
+    SDL_DestroyRenderer(this->renderer_);
+  TTF_Quit();
+}
+
+TTF_Font *Canvas::font(int size) {
+  auto it = this->fonts_.find(size);
+  if (it != this->fonts_.end())
+    return it->second;
+
+  TTF_Font *f = TTF_OpenFont(FONT_PATH, size);
+  if (f)
+    TTF_SetFontHinting(f, TTF_HINTING_MONO); // crisp pixel-art glyphs
+  this->fonts_[size] = f;                    // cache nullptr too, so a missing font does not retry every frame
+  return f;
 }
 
 int Canvas::width() const { return this->width_; }
@@ -176,6 +208,56 @@ void Canvas::triangle(int x1, int y1, int x2, int y2, int x3, int y3, const Colo
     this->line(x2, y2, x3, y3, color, border_width);
     this->line(x3, y3, x1, y1, color, border_width);
   }
+}
+
+void Canvas::bulk(Pixels &pixels, int x, int y, int w, int h) {
+  for (int j = 0; j < h; ++j) {
+    for (int i = 0; i < w; ++i) {
+      this->put(x + i, y + j, pixels[j * w + i]);
+    }
+  }
+}
+
+void Canvas::text(const std::string &str, Color color, int x, int y, int size) {
+  if (str.empty())
+    return;
+  TTF_Font *f = this->font(size);
+  if (!f)
+    return;
+
+  SDL_Color sc{color.r(), color.g(), color.b(), 255};
+  SDL_Surface *raw = TTF_RenderUTF8_Blended(f, str.c_str(), sc);
+  if (!raw)
+    return;
+  SDL_Surface *surf = SDL_ConvertSurfaceFormat(raw, SDL_PIXELFORMAT_ARGB8888, 0);
+  SDL_FreeSurface(raw);
+  if (!surf)
+    return;
+
+  // Glyphs are drawn directly in canvas pixels (1 glyph pixel = 1 canvas pixel).
+  const int cx = x / SIZE_SCALE;
+  const int cy = y / SIZE_SCALE;
+
+  for (int j = 0; j < surf->h; ++j) {
+    const uint32_t *row =
+        reinterpret_cast<const uint32_t *>(static_cast<const uint8_t *>(surf->pixels) + j * surf->pitch);
+    const int py = cy + j;
+    if (py < 0 || py >= this->height_)
+      continue;
+    for (int i = 0; i < surf->w; ++i) {
+      const int px = cx + i;
+      if (px < 0 || px >= this->width_)
+        continue;
+      const uint32_t a = ((row[i] >> 24) * color.a()) / 255;
+      if (a == 0)
+        continue;
+      Color &dst = this->pixels_[py * this->width_ + px];
+      const uint32_t inv = 255 - a;
+      dst = Color((color.r() * a + dst.r() * inv) / 255, (color.g() * a + dst.g() * inv) / 255,
+                  (color.b() * a + dst.b() * inv) / 255, 255);
+    }
+  }
+  SDL_FreeSurface(surf);
 }
 
 void Canvas::render() {

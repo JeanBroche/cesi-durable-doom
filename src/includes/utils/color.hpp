@@ -23,11 +23,11 @@ public:
 
   operator uint32_t() const;
 
+  static Color transparent();
+
 private:
   uint32_t c_;
 };
 
 inline Color rgb(uint32_t r, uint32_t g, uint32_t b) { return Color(r, g, b); }
-inline Color rgba(uint32_t r, uint32_t g, uint32_t b, uint32_t a) {
-  return Color(r, g, b, a);
-}
+inline Color rgba(uint32_t r, uint32_t g, uint32_t b, uint32_t a) { return Color(r, g, b, a); }
