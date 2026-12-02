@@ -32,7 +32,7 @@ int Window::height() const {
   return h;
 }
 
-void Window::addEventListener(SDL_EventType type, EventListener listener) { this->listeners_[type] = listener; }
+void Window::setEventListener(SDL_EventType type, EventListener listener) { this->listeners_[type] = listener; }
 
 void Window::handleEvents() {
   SDL_Event e;
