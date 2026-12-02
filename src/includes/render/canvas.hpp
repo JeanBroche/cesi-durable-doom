@@ -2,17 +2,22 @@
 #include "utils/color.hpp"
 #include "window.hpp"
 #include <SDL2/SDL.h>
-#include <cstdint>
+#include <SDL2/SDL_ttf.h>
+#include <map>
+#include <string>
 #include <vector>
 
 #define SIZE_SCALE 4
 
+using Pixels = std::vector<Color>;
+
 class Canvas {
 public:
   Canvas(Window *window);
+  ~Canvas();
   int width() const;
   int height() const;
-  std::vector<Color> &pixels();
+  Pixels &pixels();
 
   void clear(const Color &color);
 
@@ -23,13 +28,18 @@ public:
   void ellipse(int x, int y, int rx, int ry, const Color &color, bool fill = true, int border_width = 1);
   void triangle(int x1, int y1, int x2, int y2, int x3, int y3, const Color &color, bool fill = true,
                 int border_width = 1);
+  void bulk(Pixels &pixels, int x, int y, int w, int h);
+  void text(const std::string &text, Color color, int x, int y, int size = 8);
 
   void render();
 
 private:
   int width_;
   int height_;
-  std::vector<Color> pixels_;
+  Pixels pixels_;
+
+  TTF_Font *font(int size);
+  std::map<int, TTF_Font *> fonts_;
 
   Window *window_;
   SDL_Renderer *renderer_;
