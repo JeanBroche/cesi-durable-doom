@@ -16,7 +16,7 @@ public:
   int width() const;
   int height() const;
 
-  void addEventListener(SDL_EventType type, EventListener listener);
+  void setEventListener(SDL_EventType type, EventListener listener);
   void handleEvents();
 
 private:
