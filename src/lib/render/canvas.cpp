@@ -1,5 +1,6 @@
 #include "render/canvas.hpp"
 #include <algorithm>
+#include <shared_mutex>
 #include <stdexcept>
 
 #ifndef ASSET_DIR
@@ -8,8 +9,9 @@
 #define FONT_PATH ASSET_DIR "/fonts/Silkscreen/Silkscreen-Regular.ttf"
 
 Canvas::Canvas(Window *window)
-    : width_(window->width() / SIZE_SCALE), height_(window->height() / SIZE_SCALE),
-      pixels_(width_ * height_, Color(0, 0, 0, 255)), window_(window), renderer_(nullptr), texture_(nullptr) {
+    : quality_(DEFAULT_QUALITY), width_(int(window->width() * quality_)),
+      height_(this->width_ * window->height() / window->width()), pixels_(width_ * height_, Color(0, 0, 0, 255)),
+      window_(window), renderer_(nullptr), texture_(nullptr) {
   if (TTF_Init() != 0)
     throw std::runtime_error(std::string("TTF_Init failed: ") + TTF_GetError());
 
@@ -21,8 +23,8 @@ Canvas::Canvas(Window *window)
 
   this->window_->setEventListener(SDL_WINDOWEVENT, [this](const SDL_Event &e) {
     if (e.window.event == SDL_WINDOWEVENT_RESIZED) {
-      this->width_ = e.window.data1 / SIZE_SCALE;
-      this->height_ = e.window.data2 / SIZE_SCALE;
+      this->width_ = int(e.window.data1 * this->quality_);
+      this->height_ = this->width_ * e.window.data2 / e.window.data1;
       this->pixels_.resize(this->width_ * this->height_, Color(0, 0, 0, 255));
 
       SDL_DestroyTexture(this->texture_);
@@ -64,8 +66,7 @@ std::vector<Color> &Canvas::pixels() { return this->pixels_; }
 void Canvas::clear(const Color &color) { std::fill(this->pixels_.begin(), this->pixels_.end(), color); }
 
 void Canvas::put(int x, int y, const Color &color) {
-  x = x / SIZE_SCALE;
-  y = y / SIZE_SCALE;
+  std::shared_lock lock(this->mutex_);
   if (x >= 0 && x < this->width_ && y >= 0 && y < this->height_)
     this->pixels_[y * this->width_ + x] = color;
 }
@@ -235,8 +236,8 @@ void Canvas::text(const std::string &str, Color color, int x, int y, int size) {
     return;
 
   // Glyphs are drawn directly in canvas pixels (1 glyph pixel = 1 canvas pixel).
-  const int cx = x / SIZE_SCALE;
-  const int cy = y / SIZE_SCALE;
+  const int cx = x / this->window_->width() * this->width_;
+  const int cy = y / this->window_->height() * this->height_;
 
   for (int j = 0; j < surf->h; ++j) {
     const uint32_t *row =
@@ -266,3 +267,22 @@ void Canvas::render() {
   SDL_RenderCopy(this->renderer_, this->texture_, nullptr, nullptr);
   SDL_RenderPresent(this->renderer_);
 }
+
+void Canvas::setQuality(float quality) {
+  std::lock_guard<std::shared_mutex> lock(this->mutex_);
+  this->quality_ = std::clamp(quality, 0.1f, 1.0f);
+  this->width_ = int(this->window_->width() * this->quality_);
+  this->height_ = this->width_ * this->window_->height() / this->window_->width();
+  this->pixels_.resize(this->width_ * this->height_, Color(0, 0, 0, 255));
+
+  SDL_DestroyTexture(this->texture_);
+  this->texture_ =
+      SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, this->width_, this->height_);
+
+  SDL_RenderSetLogicalSize(this->renderer_, this->width_, this->height_);
+}
+
+float Canvas::quality() const { return this->quality_; }
+
+int Canvas::x(int x) const { return x / float(this->window_->width()) * this->width_; }
+int Canvas::y(int y) const { return y / float(this->window_->height()) * this->height_; }

@@ -93,14 +93,15 @@ wad::WadPartParser<wad::Node> *wad::getNodeParser() {
     node.yPartition = bufferToInt16(buffer, 2);
     node.dxPartition = bufferToInt16(buffer, 4);
     node.dyPartition = bufferToInt16(buffer, 6);
-    node.leftBbox.top = bufferToInt16(buffer, 8);
-    node.leftBbox.bottom = bufferToInt16(buffer, 10);
-    node.leftBbox.left = bufferToInt16(buffer, 12);
-    node.leftBbox.right = bufferToInt16(buffer, 14);
-    node.rightBbox.top = bufferToInt16(buffer, 16);
-    node.rightBbox.bottom = bufferToInt16(buffer, 18);
-    node.rightBbox.left = bufferToInt16(buffer, 20);
-    node.rightBbox.right = bufferToInt16(buffer, 22);
+    // Dans le WAD, la bbox du fils droit (front) vient avant celle du fils gauche (back)
+    node.rightBbox.top = bufferToInt16(buffer, 8);
+    node.rightBbox.bottom = bufferToInt16(buffer, 10);
+    node.rightBbox.left = bufferToInt16(buffer, 12);
+    node.rightBbox.right = bufferToInt16(buffer, 14);
+    node.leftBbox.top = bufferToInt16(buffer, 16);
+    node.leftBbox.bottom = bufferToInt16(buffer, 18);
+    node.leftBbox.left = bufferToInt16(buffer, 20);
+    node.leftBbox.right = bufferToInt16(buffer, 22);
     node.frontChildId = bufferToInt16(buffer, 24);
     node.backChildId = bufferToInt16(buffer, 26);
     return node;
@@ -121,8 +122,8 @@ wad::WadPartParser<wad::Directory> *wad::getDirectoryParser() {
   return new WadPartParser<Directory>([](const std::string &buffer) {
     wad::Directory directory;
     directory.lumpOffset = bufferToInt32(buffer, 0);
-    directory.lumpSize   = bufferToInt32(buffer, 4);
-    directory.lumpName   = bufferToString(buffer, 8, 8);
+    directory.lumpSize = bufferToInt32(buffer, 4);
+    directory.lumpName = bufferToString(buffer, 8, 8);
     return directory;
   });
 }
