@@ -16,18 +16,6 @@
 constexpr int WIDTH = 1920 / 2, HEIGHT = 1080 / 2;
 constexpr double TIC_MS = 1000.0 / 35.0;
 
-// Position et angle du joueur 1 (thing de type 1), converties dans le repere du Player (y inverse)
-static bool findPlayerStart(const wad::WadData &wad, Vec2 &pos, float &angle) {
-  for (const wad::Thing &t : wad.things) {
-    if (t.thingType == 1) {
-      pos = Vec2(t.xPos, -t.yPos);
-      angle = -t.angle * float(M_PI) / 180.0f;
-      return true;
-    }
-  }
-  return false;
-}
-
 int main(int argc, char **argv) {
   const std::string wadPath = argc > 1 ? argv[1] : DEFAULT_WAD;
   wad::WadParser wadParser;
@@ -45,7 +33,7 @@ int main(int argc, char **argv) {
   Player player;
   Vec2 start;
   float startAngle = 0.0f;
-  if (findPlayerStart(wadData, start, startAngle)) {
+  if (wad::findPlayerStart(wadData, start, startAngle)) {
     player.setPosition(start);
     player.setAngle(startAngle);
   }
@@ -73,8 +61,8 @@ int main(int argc, char **argv) {
     canvas.clear(rgb(0, 0, 0));
 
     renderer.render(canvas, game.snapshot());
-    canvas.text(std::string("Hello, World!"), rgb(255, 255, 255), 50, 50);
-    canvas.circle(canvas.x(mouse.x()), canvas.y(mouse.y()), 10, rgb(255, 0, 0), true);
+    canvas.text(std::string("Hello, World!"), rgb(255, 255, 255), canvas.x(50), canvas.y(50));
+    canvas.circle(canvas.x(mouse.x()), canvas.y(mouse.y()), 5, rgb(255, 0, 0), true);
 
     canvas.render();
   }
