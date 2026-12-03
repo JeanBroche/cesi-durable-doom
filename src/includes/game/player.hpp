@@ -3,7 +3,7 @@
 
 #define PLAYER_DEFAULT_SPEED 10.0f
 #define PLAYER_TURN_SPEED 0.2f
-#define PLAYER_DEFAULT_FOV 90
+#define PLAYER_DEFAULT_FOV 110
 
 class Player {
 public:

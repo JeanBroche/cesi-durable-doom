@@ -15,10 +15,10 @@ int Player::fov() const { return this->fov_; }
 void Player::moveForward() { this->position_ += Vec2::fromAngle(this->angle_) * this->speed_; }
 void Player::moveBackward() { this->position_ -= Vec2::fromAngle(this->angle_) * this->speed_; }
 void Player::moveLeft() {
-  this->position_ += Vec2::fromAngle(this->angle_).rotated(static_cast<float>(M_PI) / 2) * this->speed_;
+  this->position_ += Vec2::fromAngle(this->angle_).rotated(-static_cast<float>(M_PI) / 2) * this->speed_;
 }
 void Player::moveRight() {
-  this->position_ += Vec2::fromAngle(this->angle_).rotated(-static_cast<float>(M_PI) / 2) * this->speed_;
+  this->position_ += Vec2::fromAngle(this->angle_).rotated(static_cast<float>(M_PI) / 2) * this->speed_;
 }
 void Player::turnLeft() { this->angle_ -= PLAYER_TURN_SPEED; }
 void Player::turnRight() { this->angle_ += PLAYER_TURN_SPEED; }

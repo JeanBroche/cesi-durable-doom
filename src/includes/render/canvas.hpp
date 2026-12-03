@@ -4,10 +4,11 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <map>
+#include <shared_mutex>
 #include <string>
 #include <vector>
 
-#define SIZE_SCALE 4
+#define DEFAULT_QUALITY 0.25
 
 using Pixels = std::vector<Color>;
 
@@ -33,7 +34,14 @@ public:
 
   void render();
 
+  void setQuality(float quality);
+  float quality() const;
+
+  int x(int x) const;
+  int y(int y) const;
+
 private:
+  float quality_; // 0 = low, 1 = high
   int width_;
   int height_;
   Pixels pixels_;
@@ -44,4 +52,6 @@ private:
   Window *window_;
   SDL_Renderer *renderer_;
   SDL_Texture *texture_;
+
+  mutable std::shared_mutex mutex_;
 };
