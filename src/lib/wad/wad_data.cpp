@@ -1,5 +1,6 @@
-#include <iostream>
 #include "wad/wad_data.hpp"
+#include <cmath>
+#include <iostream>
 
 void wad::printWadData(const wad::WadData &wadData) {
   std::cout << "Header: " << std::endl;
@@ -32,4 +33,15 @@ void wad::printWadData(const wad::WadData &wadData) {
               << ", UpperTexture: " << sidedef.upperTexture << ", LowerTexture: " << sidedef.lowerTexture
               << ", MiddleTexture: " << sidedef.middleTexture << std::endl;
   }
+}
+
+bool wad::findPlayerStart(const wad::WadData &wad, Vec2 &pos, float &angle) {
+  for (const wad::Thing &t : wad.things) {
+    if (t.thingType == 1) {
+      pos = Vec2(t.xPos, -t.yPos);
+      angle = -t.angle * float(M_PI) / 180.0f;
+      return true;
+    }
+  }
+  return false;
 }
