@@ -14,4 +14,9 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/**/*.cpp")
 add_executable(rdoom src/main.cpp ${SOURCES})
 
 target_link_libraries(rdoom PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
-target_compile_definitions(rdoom PRIVATE ASSET_DIR="${CMAKE_SOURCE_DIR}/assets" DEFAULT_WAD="${CMAKE_SOURCE_DIR}/tests/e1m1.wad")
+target_compile_definitions(rdoom PRIVATE)
+
+add_custom_command(TARGET rdoom POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:rdoom>/assets
+)
