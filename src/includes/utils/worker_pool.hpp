@@ -8,10 +8,10 @@
 #include <thread>
 #include <vector>
 
-// Pool de threads persistants pour repartir une boucle sur plusieurs coeurs.
+// Pool of persistent threads for distributing a loop across multiple cores.
 class WorkerPool {
 public:
-  // Nombre de threads par defaut : coeurs disponibles - 1 (au moins 1)
+  // Default thread count: available cores - 1 (at least 1).
   static unsigned defaultThreadCount();
 
   explicit WorkerPool(unsigned threads = defaultThreadCount());
@@ -21,9 +21,9 @@ public:
 
   unsigned size() const;
 
-  // Appelle fn(begin, end, worker) sur des morceaux de `chunk` elements de [0, count),
-  // repartis dynamiquement entre les threads. worker est l'index du thread (0..size()-1),
-  // utile pour avoir un tampon de travail par thread. Bloque jusqu'a la fin de tout.
+  // Calls fn(begin, end, worker) on chunks of `chunk` elements in [0, count),
+  // dynamically distributed across the threads. worker is the thread index (0..size()-1),
+  // useful for maintaining a work buffer per thread. Blocks until all work is complete.
   void parallelFor(int count, int chunk, const std::function<void(int begin, int end, unsigned worker)> &fn);
 
 private:

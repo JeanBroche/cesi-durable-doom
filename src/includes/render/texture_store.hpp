@@ -8,7 +8,7 @@
 struct Texture {
   int w = 0;
   int h = 0;
-  std::vector<uint32_t> px; // ARGB8888, ligne par ligne, ligne 0 = haut
+  std::vector<uint32_t> px; // ARGB8888, row by row, with row 0 at the top
 
   uint32_t at(int u, int v) const {
     u %= w;
@@ -21,12 +21,14 @@ struct Texture {
   }
 };
 
-// Fournit les textures par nom (celui des SIDEDEFS / SECTORS du WAD).
-// Tant qu'une texture n'a pas ete ajoutee avec addWall / addFlat, un placeholder
-// (briques / damier colore selon le nom) est genere automatiquement.
+// Provides textures by name (as used by the WAD's SIDEDEFS / SECTORS).
+// A texture is loaded from TEXTURE_DIR (recursively) from a .png file whose name matches
+// the lowercase texture name.
+// If a texture has not been added with addWall / addFlat and no matching file is found,
+// a placeholder (bricks / a checkerboard colored according to the name) is generated.
 class TextureStore {
 public:
-  // nullptr si name vaut "-" (pas de texture)
+  // Returns nullptr if name is "-" (no texture).
   const Texture *wall(const std::string &name);
   const Texture *flat(const std::string &name);
 
