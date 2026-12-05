@@ -36,6 +36,8 @@ public:
   void addFlat(const std::string &name, Texture texture);
 
 private:
+  const Texture *getTexture(const std::string &name, bool wall);
+
   std::unordered_map<std::string, Texture> walls_;
   std::unordered_map<std::string, Texture> flats_;
 };

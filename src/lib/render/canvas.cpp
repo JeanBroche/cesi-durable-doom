@@ -1,12 +1,8 @@
 #include "render/canvas.hpp"
+#include "constants.hpp"
 #include <algorithm>
 #include <shared_mutex>
 #include <stdexcept>
-
-#ifndef ASSET_DIR
-#define ASSET_DIR "assets"
-#endif
-#define FONT_PATH ASSET_DIR "/fonts/Silkscreen/Silkscreen-Regular.ttf"
 
 Canvas::Canvas(Window *window)
     : quality_(DEFAULT_QUALITY), width_(int(window->width() * quality_)),
@@ -286,3 +282,13 @@ float Canvas::quality() const { return this->quality_; }
 
 int Canvas::x(int x) const { return x / float(this->window_->width()) * this->width_; }
 int Canvas::y(int y) const { return y / float(this->window_->height()) * this->height_; }
+int Canvas::px(int x) const { return x / 100.0f * this->width_; }
+int Canvas::py(int y) const { return y / 100.0f * this->height_; }
+
+void Canvas::adjustBrightness(float factor) {
+  std::lock_guard<std::shared_mutex> lock(this->mutex_);
+  for (auto &pixel : this->pixels_) {
+    pixel = Color(std::clamp(int(pixel.r() * factor), 0, 255), std::clamp(int(pixel.g() * factor), 0, 255),
+                  std::clamp(int(pixel.b() * factor), 0, 255), pixel.a());
+  }
+}

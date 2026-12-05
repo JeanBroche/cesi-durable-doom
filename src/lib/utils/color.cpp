@@ -48,3 +48,8 @@ Color Color::operator/=(float s) {
 Color::operator uint32_t() const { return c_; }
 
 Color Color::transparent() { return Color(0, 0, 0, 0); }
+Color Color::white() { return Color(255, 255, 255, 255); }
+Color Color::black() { return Color(0, 0, 0, 255); }
+Color Color::red() { return Color(255, 0, 0, 255); }
+Color Color::green() { return Color(0, 255, 0, 255); }
+Color Color::blue() { return Color(0, 0, 255, 255); }

@@ -1,14 +1,14 @@
 #pragma once
-#include "input/keybinds.hpp"
+#include "input/inputs.hpp"
 #include "player.hpp"
 
 class PlayerControl {
 public:
-  PlayerControl(Player* player, Keybinds* keybinds);
+  PlayerControl(Player *player, Inputs *inputs);
 
   void update();
 
 private:
-  Player* player_;
-  Keybinds* keybinds_;
+  Player *player_;
+  Inputs *inputs_;
 };

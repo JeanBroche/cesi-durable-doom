@@ -24,6 +24,11 @@ public:
   operator uint32_t() const;
 
   static Color transparent();
+  static Color white();
+  static Color black();
+  static Color red();
+  static Color green();
+  static Color blue();
 
 private:
   uint32_t c_;

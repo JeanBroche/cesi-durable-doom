@@ -1,9 +1,8 @@
 #pragma once
 
-#include <vector>
-
 #include "utils/vec2.hpp"
 #include "wad/data_types.hpp"
+#include <vector>
 
 namespace wad {
 struct WadData {
