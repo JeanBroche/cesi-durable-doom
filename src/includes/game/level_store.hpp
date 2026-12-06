@@ -4,6 +4,7 @@
 #include "render/bsp_renderer.hpp"
 #include "render/texture_store.hpp"
 #include "wad/wad_data.hpp"
+#include <memory>
 #include <string>
 
 class Level {
@@ -26,13 +27,13 @@ private:
   std::string path_;
   bool loaded_;
   wad::WadData data_;
-  TextureStore textures_;
+  TextureStore *textures_;
   BspRenderer *renderer_;
 };
 
 class LevelStore {
 public:
-  LevelStore(std::string levelsDir, TextureStore &textures);
+  LevelStore(const std::string &levelsDir, TextureStore &textures);
   ~LevelStore();
 
   Level &load();
@@ -47,9 +48,9 @@ public:
 
 private:
   std::string levelsDir_;
-  std::vector<Level> levels_;
+  std::vector<std::unique_ptr<Level>> levels_;
   int current_;
   bool loaded_;
 
-  TextureStore textures_;
+  TextureStore *textures_;
 };

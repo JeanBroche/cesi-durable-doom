@@ -3,8 +3,10 @@
 #include <stdexcept>
 
 Window::Window(uint32_t width, uint32_t height) {
-  SDL_Init(SDL_INIT_VIDEO);
-  this->window_ = SDL_CreateWindow(NAME, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_RESIZABLE);
+  if (SDL_Init(SDL_INIT_VIDEO) < 0)
+    throw std::runtime_error("Failed to initialize SDL");
+  this->window_ =
+      SDL_CreateWindow(NAME, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_RESIZABLE);
 
   if (!this->window_)
     throw std::runtime_error("Failed to create SDL window");
@@ -18,7 +20,7 @@ Window::~Window() {
   SDL_Quit();
 }
 
-SDL_Window* Window::get() const { return this->window_; }
+SDL_Window *Window::get() const { return this->window_; }
 
 int Window::width() const {
   int w;

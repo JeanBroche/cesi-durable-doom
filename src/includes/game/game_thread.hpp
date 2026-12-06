@@ -8,6 +8,14 @@
 #include <thread>
 #include <vector>
 
+using Clock = std::chrono::steady_clock;
+
+struct Snapshot {
+  Player player;
+  uint64_t tics;
+  Clock::time_point time;
+};
+
 // Boucle de jeu dans son propre thread, a 35 tics par seconde.
 // A chaque tic, les etapes ajoutees avec addStep sont appelees dans l'ordre, puis une copie du
 // joueur est publiee. Le thread de rendu lit cette copie avec snapshot() : il ne touche jamais
@@ -25,7 +33,7 @@ public:
   void start();
   void stop();
 
-  Player snapshot() const;
+  Snapshot snapshot() const;
   uint64_t tics() const { return this->tics_.load(); }
 
 private:
@@ -36,6 +44,7 @@ private:
   std::jthread thread_;
 
   mutable std::mutex mutex_;
-  Player published_;
+  Snapshot previous_;
+  Snapshot published_;
   std::atomic<uint64_t> tics_{0};
 };

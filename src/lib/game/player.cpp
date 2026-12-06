@@ -1,5 +1,6 @@
 #include "game/player.hpp"
 #include "constants.hpp"
+#include <algorithm>
 #include <math.h>
 
 Player::Player() : position_(0.0f, 0.0f), angle_(0.0f), speed_(PLAYER_DEFAULT_SPEED), fov_(PLAYER_DEFAULT_FOV) {}
@@ -27,4 +28,4 @@ void Player::turnRight() { this->angle_ += PLAYER_TURN_SPEED; }
 void Player::setPosition(const Vec2 &position) { this->position_ = position; }
 void Player::setAngle(float angle) { this->angle_ = angle; }
 void Player::setSpeed(float speed) { this->speed_ = speed; }
-void Player::setFov(int fov) { this->fov_ = fov; }
+void Player::setFov(int fov) { this->fov_ = std::clamp<int>(fov, 30, 150); }

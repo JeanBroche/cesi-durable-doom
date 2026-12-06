@@ -44,6 +44,7 @@ const GameControllerKeybinds DEFAULT_GAME_CONTROLLER_BINDS = {
 class Inputs {
 public:
   Inputs(Window *window);
+  ~Inputs();
 
   void update();
   bool isActionPressed(KeybindAction action) const;
@@ -63,6 +64,6 @@ private:
   GameController *gameController_;
   Mouse *mouse_;
 
-  KeyboardKeybinds keyboard_keybinds_ = DEFAULT_KEYBOARD_BINDS;
-  GameControllerKeybinds game_controller_keybinds_ = DEFAULT_GAME_CONTROLLER_BINDS;
+  KeyboardKeybinds keyboardKeybinds_ = DEFAULT_KEYBOARD_BINDS;
+  GameControllerKeybinds gameControllerKeybinds_ = DEFAULT_GAME_CONTROLLER_BINDS;
 };

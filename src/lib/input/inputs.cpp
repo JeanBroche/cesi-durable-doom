@@ -7,6 +7,12 @@ Inputs::Inputs(Window *window) {
   this->mouse_ = new Mouse(window);
 }
 
+Inputs::~Inputs() {
+  delete this->keyboard_;
+  delete this->gameController_;
+  delete this->mouse_;
+}
+
 void Inputs::update() {
   std::lock_guard<std::recursive_mutex> lock(this->mutex_);
   this->keyboard_->update();
@@ -16,15 +22,15 @@ void Inputs::update() {
 
 bool Inputs::isActionPressed(KeybindAction action) const {
   std::lock_guard<std::recursive_mutex> lock(this->mutex_);
-  auto keyboardIt = this->keyboard_keybinds_.find(action);
-  if (keyboardIt != this->keyboard_keybinds_.end()) {
+  auto keyboardIt = this->keyboardKeybinds_.find(action);
+  if (keyboardIt != this->keyboardKeybinds_.end()) {
     if (this->keyboard_->isKeyPressed(keyboardIt->second)) {
       return true;
     }
   }
 
-  auto gameControllerIt = this->game_controller_keybinds_.find(action);
-  if (gameControllerIt != this->game_controller_keybinds_.end()) {
+  auto gameControllerIt = this->gameControllerKeybinds_.find(action);
+  if (gameControllerIt != this->gameControllerKeybinds_.end()) {
     // Check game controller input here
   }
 
