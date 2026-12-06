@@ -17,6 +17,8 @@ constexpr int WIDTH = 1920 / 2, HEIGHT = 1080 / 2;
 constexpr double TIC_MS = 1000.0 / 35.0;
 
 int main(const int argc, const char **argv) {
+  SDL_SetMainReady();
+
   try {
     // ╭────────────────────────────────────────────────────────╮
     // │                          ARGS                          │
