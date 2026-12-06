@@ -1,5 +1,6 @@
 #pragma once
 
+#include "constants.hpp"
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -28,6 +29,8 @@ struct Texture {
 // a placeholder (bricks / a checkerboard colored according to the name) is generated.
 class TextureStore {
 public:
+  TextureStore(const std::string &textureDir = TEXTURE_DIR);
+
   // Returns nullptr if name is "-" (no texture).
   const Texture *wall(const std::string &name);
   const Texture *flat(const std::string &name);
@@ -36,6 +39,8 @@ public:
   void addFlat(const std::string &name, Texture texture);
 
 private:
+  const std::string textureDir_;
+
   const Texture *getTexture(const std::string &name, bool wall);
 
   std::unordered_map<std::string, Texture> walls_;

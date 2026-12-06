@@ -16,6 +16,6 @@ public:
   void setEventListener(SDL_Keycode key, KeyboardEventListener listener);
 
 private:
-  SDL_Keycode keys_[SDL_NUM_SCANCODES];
+  const Uint8 *state_;
   std::map<SDL_Keycode, KeyboardEventListener> listeners_;
 };

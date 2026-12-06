@@ -34,6 +34,7 @@ public:
 
   void render();
 
+  void resize(int width, int height);
   void setQuality(float quality);
   float quality() const;
 
@@ -44,6 +45,8 @@ public:
 
 private:
   float quality_; // 0 = low, 1 = high
+  float pendingQuality_;
+  bool resizePending_;
   int width_;
   int height_;
   Pixels pixels_;

@@ -1,8 +1,6 @@
 #include "render/texture_store.hpp"
-#include "constants.hpp"
-#define STB_IMAGE_IMPLEMENTATION
 #include "third_party/stb_image.h"
-#include <cctype>
+#include "utils/string.hpp"
 #include <filesystem>
 #include <functional>
 #include <unordered_map>
@@ -12,14 +10,7 @@ namespace {
 
 uint32_t argb(int r, int g, int b) { return 0xFF000000u | (uint32_t(r) << 16) | (uint32_t(g) << 8) | uint32_t(b); }
 
-std::string lowercaseName(const std::string &name) {
-  std::string result = name;
-  for (char &c : result)
-    c = char(std::tolower(static_cast<unsigned char>(c)));
-  return result;
-}
-
-std::unordered_map<std::string, std::filesystem::path> &textureIndex() {
+std::unordered_map<std::string, std::filesystem::path> &textureIndex(const std::string &textureDir) {
   static std::unordered_map<std::string, std::filesystem::path> index;
   static bool built = false;
   if (built)
@@ -27,10 +18,10 @@ std::unordered_map<std::string, std::filesystem::path> &textureIndex() {
   built = true;
 
   std::error_code error;
-  if (!std::filesystem::exists(TEXTURE_DIR, error) || error)
+  if (!std::filesystem::exists(textureDir, error) || error)
     return index;
 
-  for (const auto &entry : std::filesystem::recursive_directory_iterator(TEXTURE_DIR, error)) {
+  for (const auto &entry : std::filesystem::recursive_directory_iterator(textureDir, error)) {
     if (error)
       break;
     if (!entry.is_regular_file(error) || error)
@@ -38,7 +29,7 @@ std::unordered_map<std::string, std::filesystem::path> &textureIndex() {
     if (entry.path().extension() != ".png")
       continue;
 
-    const std::string key = lowercaseName(entry.path().stem().string());
+    const std::string key = string::lowercaseName(entry.path().stem().string());
     if (!key.empty())
       index.try_emplace(key, entry.path());
   }
@@ -76,9 +67,9 @@ bool loadTextureFileByPath(const std::filesystem::path &path, Texture &texture) 
 }
 
 // Charge TEXTURE_DIR/**/<nom en minuscules>.png dans texture. Retourne false si absent ou illisible.
-bool loadTextureFile(const std::string &name, Texture &texture) {
-  const std::string key = lowercaseName(name);
-  auto &index = textureIndex();
+bool loadTextureFile(const std::string &name, Texture &texture, const std::string &textureDir) {
+  const std::string key = string::lowercaseName(name);
+  auto &index = textureIndex(textureDir);
   const auto it = index.find(key);
   if (it == index.end())
     return false;
@@ -138,6 +129,8 @@ Texture placeholderFlat(const std::string &name) {
 
 } // namespace
 
+TextureStore::TextureStore(const std::string &textureDir) : textureDir_(textureDir) {}
+
 const Texture *TextureStore::getTexture(const std::string &name, bool wall) {
   if (name.empty() || name == "-")
     return nullptr;
@@ -148,7 +141,7 @@ const Texture *TextureStore::getTexture(const std::string &name, bool wall) {
     return &it->second;
 
   Texture texture;
-  if (!loadTextureFile(name, texture)) {
+  if (!loadTextureFile(name, texture, this->textureDir_)) {
     if (wall)
       texture = placeholderWall(name);
     else

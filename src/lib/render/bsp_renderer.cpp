@@ -1,23 +1,18 @@
 #include "render/bsp_renderer.hpp"
+#include "constants.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace {
 
-constexpr float EYE_HEIGHT = 41.0f; // hauteur des yeux au dessus du sol (unites Doom)
-constexpr float NEAR_PLANE = 1.0f;
-constexpr int MIN_STRIP_WIDTH = 16;
-constexpr int ML_DONTPEGTOP = 0x0008;
-constexpr int ML_DONTPEGBOTTOM = 0x0010;
-constexpr uint32_t MISSING_TEXTURE = 0xFF404040;
-
 inline float cross(const Vec2 &a, const Vec2 &b) { return a.x * b.y - a.y * b.x; }
 inline float dot(const Vec2 &a, const Vec2 &b) { return a.x * b.x + a.y * b.y; }
 
-// Facteur de luminosite 0..256 selon la lumiere du secteur (0..255) et la distance
 inline int lightFactor(int light, float dist) {
   float falloff = std::clamp(1.0f - dist / 2000.0f, 0.25f, 1.0f);
-  return int(std::clamp(light / 255.0f * falloff, 0.0f, 1.0f) * 256.0f);
+  float l = std::clamp(light / 255.0f * falloff, 0.0f, 1.0f);
+  int level = int(l * 31.0f + 0.5f); // 0..31
+  return level * 256 / 31;           // 0..256
 }
 
 inline uint32_t shade(uint32_t c, int f) {
@@ -195,7 +190,7 @@ void BspRenderer::drawSubsector(const View &v, Strip &s, size_t index) const {
   if (index >= this->wad_.subsectors.size())
     return;
   const wad::Subsector &ss = this->wad_.subsectors[index];
-  for (int i = 0; i < ss.seg_count && s.open > 0; ++i) {
+  for (int i = 0; i < ss.segCount && s.open > 0; ++i) {
     size_t segIndex = size_t(ss.firstSegId) + i;
     if (segIndex < this->segs_.size())
       this->drawSeg(v, s, this->segs_[segIndex]);

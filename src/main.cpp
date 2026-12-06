@@ -13,9 +13,6 @@
 #include <iostream>
 #include <string>
 
-constexpr int WIDTH = 1920 / 2, HEIGHT = 1080 / 2;
-constexpr double TIC_MS = 1000.0 / 35.0;
-
 int main(const int argc, const char **argv) {
   try {
     // ╭────────────────────────────────────────────────────────╮
@@ -58,17 +55,21 @@ int main(const int argc, const char **argv) {
     window.setEventListener(SDL_QUIT, [&running](const SDL_Event &) { running = false; });
 
     while (running) {
+      // Get the latest snapshot of the game state (player position, angle, etc.)
+      Snapshot snapshot = game.snapshot();
+
       window.handleEvents();
       inputs.update();
 
       canvas.clear(rgb(0, 0, 0));
 
-      levels.current().render(canvas, game.snapshot());
-
+      levels.current().render(canvas, snapshot.player);
       canvas.circle(canvas.x(inputs.mouseX()), canvas.y(inputs.mouseY()), 3, rgb(255, 0, 0), true);
 
       canvas.render();
     }
+
+    game.stop();
   } catch (const std::exception &e) {
     std::cerr << "Error: " << e.what() << std::endl;
     return 1;

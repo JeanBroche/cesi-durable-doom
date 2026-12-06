@@ -1,5 +1,6 @@
 #include "game/level_store.hpp"
 #include "constants.hpp"
+#include "utils/string.hpp"
 #include "wad/wad_parser.hpp"
 #include <filesystem>
 #include <string>
@@ -7,7 +8,7 @@
 using DirIterator = std::filesystem::directory_iterator;
 
 Level::Level(const std::string &name, const std::string &path, TextureStore &textures)
-    : name_(name), path_(path), loaded_(false), renderer_(nullptr), textures_(textures) {}
+    : name_(name), path_(path), loaded_(false), renderer_(nullptr), textures_(&textures) {}
 
 Level::~Level() {
   if (this->loaded_)
@@ -18,7 +19,7 @@ void Level::load() {
   if (!this->loaded_) {
     wad::WadParser parser = wad::WadParser();
     this->data_ = parser.parse(this->path_);
-    this->renderer_ = new BspRenderer(this->data_, this->textures_);
+    this->renderer_ = new BspRenderer(this->data_, *this->textures_);
 
     this->loaded_ = true;
   }
@@ -26,11 +27,16 @@ void Level::load() {
 
 void Level::unload() {
   if (this->loaded_) {
-    this->data_ = wad::WadData();
     delete this->renderer_;
     this->renderer_ = nullptr;
+    this->data_ = wad::WadData();
     this->loaded_ = false;
   }
+}
+
+void Level::reload() {
+  this->unload();
+  this->load();
 }
 
 void Level::setPlayerStart(Player &player) const {
@@ -57,17 +63,17 @@ std::string Level::name() const { return this->name_; }
 std::string Level::path() const { return this->path_; }
 bool Level::loaded() const { return this->loaded_; }
 
-LevelStore::LevelStore(std::string levelsDir, TextureStore &textures) {
+LevelStore::LevelStore(const std::string &levelsDir, TextureStore &textures) {
   this->levelsDir_ = levelsDir;
-  this->textures_ = textures;
+  this->textures_ = &textures;
   this->loaded_ = false;
   this->current_ = 0;
   this->load();
 }
 
 LevelStore::~LevelStore() {
-  for (Level &level : this->levels_)
-    level.unload();
+  for (const std::unique_ptr<Level> &level : this->levels_)
+    level->unload();
   this->levels_.clear();
 }
 
@@ -83,12 +89,13 @@ Level &LevelStore::load() {
     if (entry.is_regular_file() && entry.path().extension() == ".wad") {
       std::string name = entry.path().stem().string();
       std::string path = entry.path().string();
-      this->levels_.emplace_back(name, path, this->textures_);
+      this->levels_.emplace_back(std::make_unique<Level>(name, path, *this->textures_));
     }
   }
 
+  std::string defaultLevelName = string::lowercaseName(DEFAULT_LEVEL_NAME);
   for (size_t i = 0; i < this->levels_.size(); ++i) {
-    if (this->levels_[i].name() == DEFAULT_LEVEL_NAME) {
+    if (this->levels_[i]->name() == defaultLevelName) {
       this->current_ = static_cast<int>(i);
       break;
     }
@@ -98,9 +105,10 @@ Level &LevelStore::load() {
 }
 
 void LevelStore::unload() {
-  for (Level &level : this->levels_)
-    level.unload();
+  for (const std::unique_ptr<Level> &level : this->levels_)
+    level->unload();
   this->loaded_ = false;
+  this->levels_.clear();
 }
 
 void LevelStore::reload() {
@@ -114,10 +122,10 @@ Level &LevelStore::current() {
   if (this->current_ < 0 || this->current_ >= static_cast<int>(this->levels_.size()))
     throw std::runtime_error("Current level index is out of bounds");
 
-  Level &level = this->levels_[this->current_];
-  if (!level.loaded())
-    level.load();
-  return level;
+  const std::unique_ptr<Level> &level = this->levels_[this->current_];
+  if (!level->loaded())
+    level->load();
+  return *level;
 }
 
 void LevelStore::renderCurrent(Canvas &canvas, const Player &player) { this->current().render(canvas, player); }
@@ -130,7 +138,7 @@ void LevelStore::select(int index) {
 
 void LevelStore::select(const std::string &name) {
   for (size_t i = 0; i < this->levels_.size(); ++i) {
-    if (this->levels_[i].name() == name) {
+    if (this->levels_[i]->name() == name) {
       this->current_ = static_cast<int>(i);
       return;
     }

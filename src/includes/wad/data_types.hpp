@@ -87,7 +87,7 @@ struct Seg {
 
 struct Subsector {
   // 4 bytes
-  int16_t seg_count;
+  int16_t segCount;
   int16_t firstSegId;
 };
 
