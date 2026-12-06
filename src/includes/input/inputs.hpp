@@ -2,6 +2,7 @@
 #include "game_controller.hpp"
 #include "keyboard.hpp"
 #include "mouse.hpp"
+#include "render/window.hpp"
 #include <SDL_keycode.h>
 #include <map>
 #include <mutex>
@@ -40,9 +41,9 @@ const GameControllerKeybinds DEFAULT_GAME_CONTROLLER_BINDS = {
     {KeybindAction::DecreaseQuality, 9}, {KeybindAction::IncreaseFov, 10}, {KeybindAction::DecreaseFov, 11},
 };
 
-class Keybinds {
+class Inputs {
 public:
-  Keybinds(Keyboard *keyboard, GameController *gameController, Mouse *mouse);
+  Inputs(Window *window);
 
   void update();
   bool isActionPressed(KeybindAction action) const;
@@ -51,9 +52,13 @@ public:
   Mouse *mouse() const;
   GameController *gameController() const;
 
+  int mouseX() const;
+  int mouseY() const;
+
 private:
   mutable std::recursive_mutex mutex_;
 
+  Window *window_;
   Keyboard *keyboard_;
   GameController *gameController_;
   Mouse *mouse_;

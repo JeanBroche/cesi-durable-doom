@@ -9,42 +9,42 @@
 #include <cstdint>
 #include <vector>
 
-// Rendu pseudo 3D d'une map WAD en parcourant l'arbre BSP, comme le Doom original.
+// Pseudo-3D rendering of a WAD map by traversing the BSP tree, as in the original Doom.
 //
-// Le BSP donne directement l'ordre des murs du plus proche au plus lointain : on descend dans
-// l'arbre en visitant d'abord le cote ou se trouve le joueur. Chaque seg (morceau de linedef)
-// tourne vers le joueur est projete a l'ecran, puis dessine colonne par colonne :
-//  - mur a un seul cote : mur plein, la colonne est fermee
-//  - mur a deux cotes   : murs haut / bas (marches, linteaux), la fenetre visible [top, bot) de la
-//    colonne se reduit et les segs suivants ne dessinent que dans cette fenetre
-// Une fois toutes les colonnes fermees, le parcours s'arrete. Aucun test rayon / linedef.
+// The BSP provides the walls directly in near-to-far order: traverse the tree, visiting the side
+// containing the player first. Each seg (part of a linedef) facing the player is projected onto
+// the screen, then drawn column by column:
+//  - one-sided wall: solid wall; the column is closed
+//  - two-sided wall: upper/lower walls (steps, lintels) shrink the visible column window [top, bot),
+//    and subsequent segs are drawn only within that window
+// Traversal stops once all columns are closed. No ray/linedef tests are performed.
 //
-// Multithread : l'ecran est coupe en bandes de colonnes, chaque thread parcourt le BSP pour sa
-// bande (les noeuds hors de la bande sont elimines tout de suite).
+// Multithreading: the screen is split into column strips, and each thread traverses the BSP for its
+// strip (nodes outside the strip are culled immediately).
 //
-// Repere : meme convention que Raycaster, le WAD est utilise avec y inverse (y' = -y).
+// Coordinates: same convention as Raycaster; the WAD uses an inverted y-axis (y' = -y).
 class BspRenderer {
 public:
-  // threads : nombre de threads de rendu (par defaut : coeurs disponibles - 1)
+  // threads: number of rendering threads (defaults to available cores - 1)
   BspRenderer(const wad::WadData &wad, TextureStore &textures, unsigned threads = WorkerPool::defaultThreadCount());
 
   unsigned threads() const { return this->pool_.size(); }
 
-  // Dessine la vue du joueur dans pixels (width * height, ligne par ligne)
+  // Draws the player's view into pixels (width * height, row by row).
   void render(Canvas &canvas, const Player &player);
 
-  // Index du secteur contenant p (repere Player), -1 si introuvable
+  // Returns the index of the sector containing p (Player coordinates), or -1 if not found.
   int sectorAt(const Vec2 &p) const;
 
 private:
   struct SegInfo {
-    Vec2 p;      // sommet de depart (repere y inverse)
-    Vec2 d;      // depart -> arrivee
-    Vec2 normal; // normale unitaire du cote visible (droite du seg)
+    Vec2 p;      // Start vertex (in inverted-y coordinates)
+    Vec2 d;      // Start-to-end vector
+    Vec2 normal; // Unit normal of the visible side (right side of the seg)
     float len;
-    float offset; // distance le long de la linedef jusqu'au depart du seg
-    int near;     // sidedef du cote visible
-    int far;      // sidedef de l'autre cote, -1 pour un mur plein
+    float offset; // Distance along the linedef to the start of the seg
+    int near;     // Sidedef on the visible side
+    int far;      // Sidedef on the opposite side; -1 for a solid wall
     int flags;
   };
   struct SideTex {
@@ -61,8 +61,8 @@ private:
     Canvas *cv;
     int w;
     int h;
-    Vec2 pos;    // repere Player
-    Vec2 posWad; // repere WAD (y vers le haut), pour descendre dans le BSP
+    Vec2 pos;    // Player coordinates
+    Vec2 posWad; // WAD coordinates (y points up), used to traverse the BSP
     Vec2 dir;
     Vec2 right;
     float planeLen;
@@ -70,12 +70,12 @@ private:
     float focal;
     float horizon;
   };
-  // Bande de colonnes [x0, x1) traitee par un thread
+  // Column strip [x0, x1) processed by one thread
   struct Strip {
     int x0, x1;
-    int *top; // fenetre visible de chaque colonne : lignes [top, bot)
+    int *top; // Visible window for each column: rows [top, bot)
     int *bot;
-    int open; // colonnes pas encore fermees
+    int open; // Number of columns not yet closed
     float tanL, tanR;
   };
 
@@ -95,6 +95,6 @@ private:
   std::vector<SideTex> sideTex_;
   std::vector<SectorTex> sectorTex_;
   WorkerPool pool_;
-  std::vector<std::vector<int>> topPerWorker_; // tampons de fenetre, un par thread
+  std::vector<std::vector<int>> topPerWorker_; // Window buffers, one per thread
   std::vector<std::vector<int>> botPerWorker_;
 };

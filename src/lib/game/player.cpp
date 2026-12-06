@@ -1,4 +1,5 @@
 #include "game/player.hpp"
+#include "constants.hpp"
 #include <math.h>
 
 Player::Player() : position_(0.0f, 0.0f), angle_(0.0f), speed_(PLAYER_DEFAULT_SPEED), fov_(PLAYER_DEFAULT_FOV) {}

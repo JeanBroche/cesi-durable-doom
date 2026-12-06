@@ -8,8 +8,6 @@
 #include <string>
 #include <vector>
 
-#define DEFAULT_QUALITY 0.25
-
 using Pixels = std::vector<Color>;
 
 class Canvas {
@@ -32,6 +30,8 @@ public:
   void bulk(Pixels &pixels, int x, int y, int w, int h);
   void text(const std::string &text, Color color, int x, int y, int size = 8);
 
+  void adjustBrightness(float factor);
+
   void render();
 
   void setQuality(float quality);
@@ -39,6 +39,8 @@ public:
 
   int x(int x) const;
   int y(int y) const;
+  int px(int x) const;
+  int py(int y) const;
 
 private:
   float quality_; // 0 = low, 1 = high

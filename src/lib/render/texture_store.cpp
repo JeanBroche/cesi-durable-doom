@@ -1,9 +1,89 @@
 #include "render/texture_store.hpp"
+#include "constants.hpp"
+#define STB_IMAGE_IMPLEMENTATION
+#include "third_party/stb_image.h"
+#include <cctype>
+#include <filesystem>
 #include <functional>
+#include <unordered_map>
+#include <utility>
 
 namespace {
 
 uint32_t argb(int r, int g, int b) { return 0xFF000000u | (uint32_t(r) << 16) | (uint32_t(g) << 8) | uint32_t(b); }
+
+std::string lowercaseName(const std::string &name) {
+  std::string result = name;
+  for (char &c : result)
+    c = char(std::tolower(static_cast<unsigned char>(c)));
+  return result;
+}
+
+std::unordered_map<std::string, std::filesystem::path> &textureIndex() {
+  static std::unordered_map<std::string, std::filesystem::path> index;
+  static bool built = false;
+  if (built)
+    return index;
+  built = true;
+
+  std::error_code error;
+  if (!std::filesystem::exists(TEXTURE_DIR, error) || error)
+    return index;
+
+  for (const auto &entry : std::filesystem::recursive_directory_iterator(TEXTURE_DIR, error)) {
+    if (error)
+      break;
+    if (!entry.is_regular_file(error) || error)
+      continue;
+    if (entry.path().extension() != ".png")
+      continue;
+
+    const std::string key = lowercaseName(entry.path().stem().string());
+    if (!key.empty())
+      index.try_emplace(key, entry.path());
+  }
+  return index;
+}
+
+bool loadTextureFileByPath(const std::filesystem::path &path, Texture &texture) {
+  std::error_code error;
+  if (!std::filesystem::is_regular_file(path, error) || error)
+    return false;
+
+  int w = 0, h = 0, channels = 0;
+  unsigned char *data = stbi_load(path.string().c_str(), &w, &h, &channels, 4);
+  if (!data || w <= 0 || h <= 0) {
+    if (data)
+      stbi_image_free(data);
+    return false;
+  }
+
+  Texture loaded;
+  loaded.w = w;
+  loaded.h = h;
+  loaded.px.resize(size_t(w) * size_t(h));
+  for (size_t i = 0; i < loaded.px.size(); ++i) {
+    const uint32_t r = data[i * 4 + 0];
+    const uint32_t g = data[i * 4 + 1];
+    const uint32_t b = data[i * 4 + 2];
+    const uint32_t a = data[i * 4 + 3];
+    loaded.px[i] = (a << 24) | (r << 16) | (g << 8) | b;
+  }
+  stbi_image_free(data);
+
+  texture = std::move(loaded);
+  return true;
+}
+
+// Charge TEXTURE_DIR/**/<nom en minuscules>.png dans texture. Retourne false si absent ou illisible.
+bool loadTextureFile(const std::string &name, Texture &texture) {
+  const std::string key = lowercaseName(name);
+  auto &index = textureIndex();
+  const auto it = index.find(key);
+  if (it == index.end())
+    return false;
+  return loadTextureFileByPath(it->second, texture);
+}
 
 // Couleur de base stable pour un nom donne
 void baseColor(const std::string &name, int &r, int &g, int &b) {
@@ -58,23 +138,28 @@ Texture placeholderFlat(const std::string &name) {
 
 } // namespace
 
-const Texture *TextureStore::wall(const std::string &name) {
+const Texture *TextureStore::getTexture(const std::string &name, bool wall) {
   if (name.empty() || name == "-")
     return nullptr;
-  auto it = this->walls_.find(name);
-  if (it == this->walls_.end())
-    it = this->walls_.emplace(name, placeholderWall(name)).first;
-  return &it->second;
+
+  auto &cache = wall ? this->walls_ : this->flats_;
+  auto it = cache.find(name);
+  if (it != cache.end())
+    return &it->second;
+
+  Texture texture;
+  if (!loadTextureFile(name, texture)) {
+    if (wall)
+      texture = placeholderWall(name);
+    else
+      texture = placeholderFlat(name);
+  }
+  return &cache.emplace(name, std::move(texture)).first->second;
 }
 
-const Texture *TextureStore::flat(const std::string &name) {
-  if (name.empty() || name == "-")
-    return nullptr;
-  auto it = this->flats_.find(name);
-  if (it == this->flats_.end())
-    it = this->flats_.emplace(name, placeholderFlat(name)).first;
-  return &it->second;
-}
+const Texture *TextureStore::wall(const std::string &name) { return this->getTexture(name, true); }
+
+const Texture *TextureStore::flat(const std::string &name) { return this->getTexture(name, false); }
 
 void TextureStore::addWall(const std::string &name, Texture texture) { this->walls_[name] = std::move(texture); }
 void TextureStore::addFlat(const std::string &name, Texture texture) { this->flats_[name] = std::move(texture); }

@@ -1,8 +1,8 @@
 #pragma once
 
-#include <vector>
-
+#include "utils/vec2.hpp"
 #include "wad/data_types.hpp"
+#include <vector>
 
 namespace wad {
 struct WadData {
@@ -20,5 +20,6 @@ struct WadData {
 };
 
 void printWadData(const WadData &wadData);
+bool findPlayerStart(const wad::WadData &wad, Vec2 &pos, float &angle);
 
 } // namespace wad
