@@ -1,14 +1,9 @@
 #include "input/keyboard.hpp"
 
-Keyboard::Keyboard() : keys_{} {}
+Keyboard::Keyboard() : state_(SDL_GetKeyboardState(nullptr)) {}
 
 void Keyboard::update() {
-  const Uint8* state = SDL_GetKeyboardState(nullptr);
-  for (int i = 0; i < SDL_NUM_SCANCODES; ++i) {
-    this->keys_[i] = state[i] ? SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(i)) : SDLK_UNKNOWN;
-  }
-
-  for (const auto& [key, listener] : this->listeners_) {
+  for (const auto &[key, listener] : this->listeners_) {
     if (this->isKeyPressed(key)) {
       listener();
     }
@@ -16,14 +11,11 @@ void Keyboard::update() {
 }
 
 bool Keyboard::isKeyPressed(SDL_Keycode key) const {
-  for (int i = 0; i < SDL_NUM_SCANCODES; ++i) {
-    if (this->keys_[i] == key) {
-      return true;
-    }
-  }
-  return false;
+  SDL_Scancode scancode = SDL_GetScancodeFromKey(key);
+  if (scancode == SDL_SCANCODE_UNKNOWN)
+    return false;
+
+  return this->state_[scancode] != 0;
 }
 
-void Keyboard::setEventListener(SDL_Keycode key, KeyboardEventListener listener) {
-  this->listeners_[key] = listener;
-}
+void Keyboard::setEventListener(SDL_Keycode key, KeyboardEventListener listener) { this->listeners_[key] = listener; }

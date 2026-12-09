@@ -2,7 +2,7 @@
 #include "constants.hpp"
 
 args::Args args::parse(const int argc, const char **argv) {
-  CLI::App app(NAME " " VERSION);
+  CLI::App app(std::string(NAME) + " " + VERSION);
   args::Args args;
 
   app.description("A simple Doom-like game engine written in C++ using SDL2.");
@@ -16,7 +16,7 @@ args::Args args::parse(const int argc, const char **argv) {
       args.helpDisplayed = true;
       return args;
     }
-    throw e;
+    throw;
   }
 
   return args;

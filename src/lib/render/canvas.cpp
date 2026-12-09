@@ -1,33 +1,28 @@
 #include "render/canvas.hpp"
 #include "constants.hpp"
 #include <algorithm>
-#include <shared_mutex>
 #include <stdexcept>
 
 Canvas::Canvas(Window *window)
-    : quality_(DEFAULT_QUALITY), width_(int(window->width() * quality_)),
-      height_(this->width_ * window->height() / window->width()), pixels_(width_ * height_, Color(0, 0, 0, 255)),
-      window_(window), renderer_(nullptr), texture_(nullptr) {
+    : quality_(DEFAULT_QUALITY), pendingQuality_(DEFAULT_QUALITY), resizePending_(false),
+      width_(int(window->width() * quality_)), height_(this->width_ * window->height() / window->width()),
+      pixels_(width_ * height_, Color(0, 0, 0, 255)), window_(window), renderer_(nullptr), texture_(nullptr) {
   if (TTF_Init() != 0)
     throw std::runtime_error(std::string("TTF_Init failed: ") + TTF_GetError());
 
   this->renderer_ = SDL_CreateRenderer(this->window_->get(), -1, SDL_RENDERER_PRESENTVSYNC);
+  if (!this->renderer_)
+    throw std::runtime_error(std::string("SDL_CreateRenderer failed: ") + SDL_GetError());
 
   SDL_RenderSetLogicalSize(this->renderer_, this->width_, this->height_);
   this->texture_ =
       SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, this->width_, this->height_);
 
   this->window_->setEventListener(SDL_WINDOWEVENT, [this](const SDL_Event &e) {
-    if (e.window.event == SDL_WINDOWEVENT_RESIZED) {
-      this->width_ = int(e.window.data1 * this->quality_);
-      this->height_ = this->width_ * e.window.data2 / e.window.data1;
-      this->pixels_.resize(this->width_ * this->height_, Color(0, 0, 0, 255));
-
-      SDL_DestroyTexture(this->texture_);
-      this->texture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, this->width_,
-                                         this->height_);
-
-      SDL_RenderSetLogicalSize(this->renderer_, this->width_, this->height_);
+    if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+      if (e.window.data1 <= 0 || e.window.data2 <= 0)
+        return;
+      this->resize(e.window.data1, e.window.data2);
     }
   });
 }
@@ -59,10 +54,16 @@ int Canvas::width() const { return this->width_; }
 int Canvas::height() const { return this->height_; }
 std::vector<Color> &Canvas::pixels() { return this->pixels_; }
 
-void Canvas::clear(const Color &color) { std::fill(this->pixels_.begin(), this->pixels_.end(), color); }
+void Canvas::clear(const Color &color) {
+  if (this->resizePending_) {
+    this->quality_ = this->pendingQuality_;
+    this->resizePending_ = false;
+    this->resize(this->window_->width(), this->window_->height());
+  }
+  std::fill(this->pixels_.begin(), this->pixels_.end(), color);
+}
 
 void Canvas::put(int x, int y, const Color &color) {
-  std::shared_lock lock(this->mutex_);
   if (x >= 0 && x < this->width_ && y >= 0 && y < this->height_)
     this->pixels_[y * this->width_ + x] = color;
 }
@@ -231,18 +232,14 @@ void Canvas::text(const std::string &str, Color color, int x, int y, int size) {
   if (!surf)
     return;
 
-  // Glyphs are drawn directly in canvas pixels (1 glyph pixel = 1 canvas pixel).
-  const int cx = x / this->window_->width() * this->width_;
-  const int cy = y / this->window_->height() * this->height_;
-
   for (int j = 0; j < surf->h; ++j) {
     const uint32_t *row =
         reinterpret_cast<const uint32_t *>(static_cast<const uint8_t *>(surf->pixels) + j * surf->pitch);
-    const int py = cy + j;
+    const int py = y + j;
     if (py < 0 || py >= this->height_)
       continue;
     for (int i = 0; i < surf->w; ++i) {
-      const int px = cx + i;
+      const int px = x + i;
       if (px < 0 || px >= this->width_)
         continue;
       const uint32_t a = ((row[i] >> 24) * color.a()) / 255;
@@ -265,10 +262,17 @@ void Canvas::render() {
 }
 
 void Canvas::setQuality(float quality) {
-  std::lock_guard<std::shared_mutex> lock(this->mutex_);
-  this->quality_ = std::clamp(quality, 0.1f, 1.0f);
-  this->width_ = int(this->window_->width() * this->quality_);
-  this->height_ = this->width_ * this->window_->height() / this->window_->width();
+  quality = std::clamp(quality, 0.1f, 1.0f);
+  if (quality == this->quality_)
+    return;
+
+  this->pendingQuality_ = quality;
+  this->resizePending_ = true;
+}
+
+void Canvas::resize(int width, int height) {
+  this->width_ = int(width * this->quality_);
+  this->height_ = this->width_ * height / width;
   this->pixels_.resize(this->width_ * this->height_, Color(0, 0, 0, 255));
 
   SDL_DestroyTexture(this->texture_);
@@ -286,7 +290,6 @@ int Canvas::px(int x) const { return x / 100.0f * this->width_; }
 int Canvas::py(int y) const { return y / 100.0f * this->height_; }
 
 void Canvas::adjustBrightness(float factor) {
-  std::lock_guard<std::shared_mutex> lock(this->mutex_);
   for (auto &pixel : this->pixels_) {
     pixel = Color(std::clamp(int(pixel.r() * factor), 0, 255), std::clamp(int(pixel.g() * factor), 0, 255),
                   std::clamp(int(pixel.b() * factor), 0, 255), pixel.a());

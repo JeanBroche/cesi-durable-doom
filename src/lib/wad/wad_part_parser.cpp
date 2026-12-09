@@ -80,7 +80,7 @@ wad::WadPartParser<wad::Seg> *wad::getSegParser() {
 wad::WadPartParser<wad::Subsector> *wad::getSubsectorParser() {
   return new WadPartParser<Subsector>([](const std::string &buffer) {
     wad::Subsector subsector;
-    subsector.seg_count = bufferToInt16(buffer, 0);
+    subsector.segCount = bufferToInt16(buffer, 0);
     subsector.firstSegId = bufferToInt16(buffer, 2);
     return subsector;
   });
@@ -93,7 +93,6 @@ wad::WadPartParser<wad::Node> *wad::getNodeParser() {
     node.yPartition = bufferToInt16(buffer, 2);
     node.dxPartition = bufferToInt16(buffer, 4);
     node.dyPartition = bufferToInt16(buffer, 6);
-    // Dans le WAD, la bbox du fils droit (front) vient avant celle du fils gauche (back)
     node.rightBbox.top = bufferToInt16(buffer, 8);
     node.rightBbox.bottom = bufferToInt16(buffer, 10);
     node.rightBbox.left = bufferToInt16(buffer, 12);

@@ -11,17 +11,21 @@ uint8_t Color::b() const { return c_ & 0xFF; }
 uint8_t Color::a() const { return (c_ >> 24) & 0xFF; }
 
 Color Color::operator+(const Color &other) const {
-  return Color(r() + other.r(), g() + other.g(), b() + other.b(), a() + other.a());
+  return Color(
+      std::clamp(static_cast<int>(r() + other.r()), 0, 255), std::clamp(static_cast<int>(g() + other.g()), 0, 255),
+      std::clamp(static_cast<int>(b() + other.b()), 0, 255), std::clamp(static_cast<int>(a() + other.a()), 0, 255));
 }
 Color Color::operator+=(const Color &other) {
-  c_ = Color(r() + other.r(), g() + other.g(), b() + other.b(), a() + other.a()).get();
+  c_ = this->operator+(other).get();
   return *this;
 }
 Color Color::operator-(const Color &other) const {
-  return Color(r() - other.r(), g() - other.g(), b() - other.b(), a() - other.a());
+  return Color(
+      std::clamp(static_cast<int>(r() - other.r()), 0, 255), std::clamp(static_cast<int>(g() - other.g()), 0, 255),
+      std::clamp(static_cast<int>(b() - other.b()), 0, 255), std::clamp(static_cast<int>(a() - other.a()), 0, 255));
 }
 Color Color::operator-=(const Color &other) {
-  c_ = Color(r() - other.r(), g() - other.g(), b() - other.b(), a() - other.a()).get();
+  c_ = this->operator-(other).get();
   return *this;
 }
 Color Color::operator*(float s) const {
@@ -29,9 +33,7 @@ Color Color::operator*(float s) const {
                std::clamp(static_cast<int>(b() * s), 0, 255), std::clamp(static_cast<int>(a() * s), 0, 255));
 }
 Color Color::operator*=(float s) {
-  c_ = Color(std::clamp(static_cast<int>(r() * s), 0, 255), std::clamp(static_cast<int>(g() * s), 0, 255),
-             std::clamp(static_cast<int>(b() * s), 0, 255), std::clamp(static_cast<int>(a() * s), 0, 255))
-           .get();
+  c_ = this->operator*(s).get();
   return *this;
 }
 Color Color::operator/(float s) const {
@@ -39,9 +41,7 @@ Color Color::operator/(float s) const {
                std::clamp(static_cast<int>(b() / s), 0, 255), std::clamp(static_cast<int>(a() / s), 0, 255));
 }
 Color Color::operator/=(float s) {
-  c_ = Color(std::clamp(static_cast<int>(r() / s), 0, 255), std::clamp(static_cast<int>(g() / s), 0, 255),
-             std::clamp(static_cast<int>(b() / s), 0, 255), std::clamp(static_cast<int>(a() / s), 0, 255))
-           .get();
+  c_ = this->operator/(s).get();
   return *this;
 }
 
