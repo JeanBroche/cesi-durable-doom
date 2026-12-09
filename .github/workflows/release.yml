@@ -1,0 +1,111 @@
+name: Release
+
+on:
+    push:
+        tags:
+            - 'v*'
+
+permissions:
+    contents: write
+
+jobs:
+    build-linux:
+        strategy:
+            matrix:
+                include:
+                    - runner: ubuntu-latest
+                      arch: x86_64
+                    - runner: ubuntu-24.04-arm
+                      arch: arm64
+        runs-on: ${{ matrix.runner }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Install dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y cmake g++ libsdl2-dev libsdl2-ttf-dev libcli11-dev
+
+            - name: Configure
+              run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+            - name: Build
+              run: cmake --build build --parallel
+
+            - name: Package
+              run: |
+                  NAME="rdoom-${{ github.ref_name }}-linux-${{ matrix.arch }}"
+                  mkdir "$NAME"
+                  cp build/rdoom "$NAME/"
+                  cp -r build/assets "$NAME/"
+                  tar -czf "$NAME.tar.gz" "$NAME"
+
+            - name: Upload artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: linux-${{ matrix.arch }}
+                  path: rdoom-*.tar.gz
+
+    build-windows:
+        runs-on: windows-latest
+        defaults:
+            run:
+                shell: msys2 {0}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup MSYS2
+              uses: msys2/setup-msys2@v2
+              with:
+                  msystem: MINGW64
+                  update: true
+                  install: >-
+                      zip
+                      mingw-w64-x86_64-gcc
+                      mingw-w64-x86_64-cmake
+                      mingw-w64-x86_64-ninja
+                      mingw-w64-x86_64-SDL2
+                      mingw-w64-x86_64-SDL2_ttf
+                      mingw-w64-x86_64-cli11
+
+            - name: Configure
+              run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+            - name: Build
+              run: cmake --build build --parallel
+
+            - name: Package
+              run: |
+                  NAME="rdoom-${{ github.ref_name }}-windows-x86_64"
+                  mkdir "$NAME"
+                  cp build/rdoom.exe "$NAME/"
+                  cp -r build/assets "$NAME/"
+                  # Copie des DLL MinGW necessaires (SDL2, SDL2_ttf, freetype, runtime C++...)
+                  ldd build/rdoom.exe | awk '/mingw64/ {print $3}' | xargs -I{} cp {} "$NAME/"
+                  zip -r "$NAME.zip" "$NAME"
+
+            - name: Upload artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: windows-x86_64
+                  path: rdoom-*.zip
+
+    release:
+        needs: [build-linux, build-windows]
+        runs-on: ubuntu-latest
+        steps:
+            - name: Download artifacts
+              uses: actions/download-artifact@v4
+              with:
+                  path: dist
+                  merge-multiple: true
+
+            - name: Publish release
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: dist/*
+                  generate_release_notes: true
+                  # Tag with a hyphen (v1.0.0-beta.1) is published as a pre-release
+                  prerelease: ${{ contains(github.ref_name, '-') }}

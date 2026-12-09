@@ -14,7 +14,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/**/*.cpp")
 add_executable(rdoom src/main.cpp ${SOURCES})
 
 target_link_libraries(rdoom PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
-target_compile_definitions(rdoom PRIVATE)
+target_compile_definitions(rdoom PRIVATE SDL_MAIN_HANDLED)
 
 add_custom_command(TARGET rdoom POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
