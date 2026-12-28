@@ -69,6 +69,7 @@ private:
     float eyeZ;
     float focal;
     float horizon;
+    Color *pixels; // Direct access to the framebuffer (w * h)
   };
   // Column strip [x0, x1) processed by one thread
   struct Strip {
@@ -84,7 +85,7 @@ private:
   bool boxVisible(const View &v, const Strip &s, const wad::BBox &box) const;
   void drawSubsector(const View &v, Strip &s, size_t index) const;
   void drawSeg(const View &v, Strip &s, const SegInfo &g) const;
-  void drawColumn(const View &v, Strip &s, int x, const SegInfo &g, float t, float u) const;
+  void drawColumn(const View &v, Strip &s, int x, const SegInfo &g, float t, float u, const Vec2 &ray) const;
   void drawWall(const View &v, int x, int y0, int y1, const Texture *tex, float t, float u, float zTop,
                 int light) const;
   void drawPlane(const View &v, int x, int y0, int y1, const Texture *tex, bool sky, float planeZ, int light,
@@ -97,4 +98,7 @@ private:
   WorkerPool pool_;
   std::vector<std::vector<int>> topPerWorker_; // Window buffers, one per thread
   std::vector<std::vector<int>> botPerWorker_;
+  // Per-row tables, rebuilt once per frame and read by all threads
+  std::vector<float> rowDist_;   // focal / (row - horizon), 0 on the horizon row
+  std::vector<uint32_t> skyRow_; // Sky color of each row
 };
