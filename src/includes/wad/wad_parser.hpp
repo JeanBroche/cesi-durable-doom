@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string_view>
 #include <vector>
 
 #include "wad/data_types.hpp"
@@ -21,7 +22,7 @@ private:
   WadPartParser<Node> *nodeParser_;
   WadPartParser<Sector> *sectorParser_;
 
-  template <typename T> std::vector<T> parseLump(const std::string &data, wad::Directory, WadPartParser<T> *parser, int recordSize);
+  template <typename T> std::vector<T> parseLump(std::string_view data, wad::Directory, WadPartParser<T> *parser, int recordSize);
 
 public:
   WadParser();
