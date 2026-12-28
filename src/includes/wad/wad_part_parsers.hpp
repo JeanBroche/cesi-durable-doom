@@ -2,18 +2,19 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 
 #include "wad/data_types.hpp"
 
 namespace wad {
 template <typename T> class WadPartParser {
 private:
-  std::function<T(const std::string &)> parser_;
+  std::function<T(std::string_view)> parser_;
 
 public:
-  WadPartParser(std::function<T(const std::string &)> parser) : parser_(std::move(parser)) {}
+  WadPartParser(std::function<T(std::string_view)> parser) : parser_(std::move(parser)) {}
 
-  T parse(const std::string &data) { return parser_(data); }
+  T parse(std::string_view data) { return parser_(data); }
 };
 
 WadPartParser<Thing> *getThingParser();

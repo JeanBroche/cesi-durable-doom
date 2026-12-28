@@ -2,6 +2,7 @@
 #include "constants.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 
 GameThread::GameThread(Player &player)
     : player_(player), published_(Snapshot{player, 0}), previous_(Snapshot{player, 0}) {}
@@ -38,7 +39,7 @@ Snapshot GameThread::snapshot() const {
   p.setPosition(this->previous_.player.position() * (1.0f - alpha) + this->published_.player.position() * alpha);
   p.setAngle(this->previous_.player.angle() * (1.0f - alpha) + this->published_.player.angle() * alpha);
   p.setSpeed(this->previous_.player.speed() * (1.0f - alpha) + this->published_.player.speed() * alpha);
-  p.setFov(int(this->previous_.player.fov() * (1.0f - alpha) + this->published_.player.fov() * alpha));
+  p.setFov(std::llround(this->previous_.player.fov() * (1.0f - alpha) + this->published_.player.fov() * alpha));
 
   // Return the interpolated player state along with the current tick count and time
   return Snapshot{p, this->published_.tics, this->published_.time};

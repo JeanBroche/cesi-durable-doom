@@ -3,7 +3,7 @@
 #include "wad/wad_part_parsers.hpp"
 
 wad::WadPartParser<wad::Thing> *wad::getThingParser() {
-  return new WadPartParser<Thing>([](const std::string &buffer) {
+  return new WadPartParser<Thing>([](std::string_view buffer) {
     wad::Thing thing;
     thing.xPos = bufferToInt16(buffer, 0);
     thing.yPos = bufferToInt16(buffer, 2);
@@ -15,7 +15,7 @@ wad::WadPartParser<wad::Thing> *wad::getThingParser() {
 }
 
 wad::WadPartParser<wad::Vertex> *wad::getVertexParser() {
-  return new WadPartParser<Vertex>([](const std::string &buffer) {
+  return new WadPartParser<Vertex>([](std::string_view buffer) {
     wad::Vertex vertex;
     vertex.x = bufferToInt16(buffer, 0);
     vertex.y = bufferToInt16(buffer, 2);
@@ -24,7 +24,7 @@ wad::WadPartParser<wad::Vertex> *wad::getVertexParser() {
 }
 
 wad::WadPartParser<wad::LineDef> *wad::getLinedefParser() {
-  return new WadPartParser<LineDef>([](const std::string &buffer) {
+  return new WadPartParser<LineDef>([](std::string_view buffer) {
     wad::LineDef linedef;
     linedef.startVertex = bufferToInt16(buffer, 0);
     linedef.endVertex = bufferToInt16(buffer, 2);
@@ -38,7 +38,7 @@ wad::WadPartParser<wad::LineDef> *wad::getLinedefParser() {
 }
 
 wad::WadPartParser<wad::SideDef> *wad::getSidedefParser() {
-  return new WadPartParser<SideDef>([](const std::string &buffer) {
+  return new WadPartParser<SideDef>([](std::string_view buffer) {
     wad::SideDef sidedef;
     sidedef.xOffset = bufferToInt16(buffer, 0);
     sidedef.yOffset = bufferToInt16(buffer, 2);
@@ -51,7 +51,7 @@ wad::WadPartParser<wad::SideDef> *wad::getSidedefParser() {
 }
 
 wad::WadPartParser<wad::Sector> *wad::getSectorParser() {
-  return new WadPartParser<Sector>([](const std::string &buffer) {
+  return new WadPartParser<Sector>([](std::string_view buffer) {
     wad::Sector sector;
     sector.floorHeight = bufferToInt16(buffer, 0);
     sector.ceilingHeight = bufferToInt16(buffer, 2);
@@ -65,7 +65,7 @@ wad::WadPartParser<wad::Sector> *wad::getSectorParser() {
 }
 
 wad::WadPartParser<wad::Seg> *wad::getSegParser() {
-  return new WadPartParser<Seg>([](const std::string &buffer) {
+  return new WadPartParser<Seg>([](std::string_view buffer) {
     wad::Seg seg;
     seg.startVertexId = bufferToInt16(buffer, 0);
     seg.endVertexId = bufferToInt16(buffer, 2);
@@ -78,7 +78,7 @@ wad::WadPartParser<wad::Seg> *wad::getSegParser() {
 }
 
 wad::WadPartParser<wad::Subsector> *wad::getSubsectorParser() {
-  return new WadPartParser<Subsector>([](const std::string &buffer) {
+  return new WadPartParser<Subsector>([](std::string_view buffer) {
     wad::Subsector subsector;
     subsector.segCount = bufferToInt16(buffer, 0);
     subsector.firstSegId = bufferToInt16(buffer, 2);
@@ -87,7 +87,7 @@ wad::WadPartParser<wad::Subsector> *wad::getSubsectorParser() {
 }
 
 wad::WadPartParser<wad::Node> *wad::getNodeParser() {
-  return new WadPartParser<Node>([](const std::string &buffer) {
+  return new WadPartParser<Node>([](std::string_view buffer) {
     wad::Node node;
     node.xPartition = bufferToInt16(buffer, 0);
     node.yPartition = bufferToInt16(buffer, 2);
@@ -108,7 +108,7 @@ wad::WadPartParser<wad::Node> *wad::getNodeParser() {
 }
 
 wad::WadPartParser<wad::Header> *wad::getHeaderParser() {
-  return new WadPartParser<Header>([](const std::string &buffer) {
+  return new WadPartParser<Header>([](std::string_view buffer) {
     wad::Header header;
     header.magic = bufferToString(buffer, 0, 4);
     header.numLumps = bufferToInt32(buffer, 4);
@@ -118,7 +118,7 @@ wad::WadPartParser<wad::Header> *wad::getHeaderParser() {
 }
 
 wad::WadPartParser<wad::Directory> *wad::getDirectoryParser() {
-  return new WadPartParser<Directory>([](const std::string &buffer) {
+  return new WadPartParser<Directory>([](std::string_view buffer) {
     wad::Directory directory;
     directory.lumpOffset = bufferToInt32(buffer, 0);
     directory.lumpSize = bufferToInt32(buffer, 4);

@@ -30,6 +30,21 @@ inline uint32_t skyColor(int y, int h) {
 
 inline int toInt(float v) { return int(std::clamp(v, -100000.0f, 100000.0f)); }
 
+// std::floor / std::lround are library calls without -msse4.1; these compile to a few instructions
+inline int fastFloor(float v) {
+  const int i = int(v);
+  return i - (v < float(i));
+}
+inline int fastRound(float v) { return int(v >= 0.0f ? v + 0.5f : v - 0.5f); }
+
+// Same result as the modulo in Texture::at, but uses a bit mask for power-of-two sizes
+inline int wrap(int i, int size) {
+  if ((size & (size - 1)) == 0)
+    return i & (size - 1);
+  i %= size;
+  return i < 0 ? i + size : i;
+}
+
 } // namespace
 
 BspRenderer::BspRenderer(const wad::WadData &wad, TextureStore &textures, unsigned threads)
@@ -112,6 +127,17 @@ void BspRenderer::render(Canvas &canvas, const Player &player) {
 
   const int sector = this->sectorAt(v.pos);
   v.eyeZ = (sector >= 0 ? this->wad_.sectors[sector].floorHeight : 0) + EYE_HEIGHT;
+
+  v.pixels = canvas.pixels().data();
+
+  // Everything that only depends on the row is computed once per frame instead of once per pixel
+  this->rowDist_.resize(v.h);
+  this->skyRow_.resize(v.h);
+  for (int y = 0; y < v.h; ++y) {
+    const float dy = y + 0.5f - v.horizon;
+    this->rowDist_[y] = std::fabs(dy) < 0.01f ? 0.0f : v.focal / dy;
+    this->skyRow_[y] = skyColor(y, v.h);
+  }
 
   // Une bande par paquet de colonnes ; plusieurs bandes par thread pour equilibrer la charge
   const int threads = int(this->pool_.size());
@@ -246,12 +272,13 @@ void BspRenderer::drawSeg(const View &v, Strip &s, const SegInfo &g) const {
     if (t <= 0.01f)
       continue;
     const float sAlong = std::clamp(cross(a, ray) / denom, 0.0f, 1.0f);
-    this->drawColumn(v, s, x, g, t, g.offset + sAlong * g.len);
+    this->drawColumn(v, s, x, g, t, g.offset + sAlong * g.len, ray);
   }
 }
 
 // Une colonne d'un seg a la distance t, abscisse de texture u (avant xOffset du sidedef)
-void BspRenderer::drawColumn(const View &v, Strip &s, int x, const SegInfo &g, float t, float u) const {
+void BspRenderer::drawColumn(const View &v, Strip &s, int x, const SegInfo &g, float t, float u,
+                             const Vec2 &ray) const {
   int &top = s.top[x - s.x0];
   int &bot = s.bot[x - s.x0];
 
@@ -261,11 +288,8 @@ void BspRenderer::drawColumn(const View &v, Strip &s, int x, const SegInfo &g, f
   const SideTex &sideTex = this->sideTex_[g.near];
   u += nearSd.xOffset;
 
-  const float camX = 2.0f * (x + 0.5f) / v.w - 1.0f;
-  const Vec2 ray = v.dir + v.right * (camX * v.planeLen);
-
   auto toY = [&](float z) {
-    return int(std::lround(std::clamp(v.horizon - (z - v.eyeZ) * v.focal / t, -20000.0f, 20000.0f)));
+    return fastRound(std::clamp(v.horizon - (z - v.eyeZ) * v.focal / t, -20000.0f, 20000.0f));
   };
   const int yc = toY(cur.ceilingHeight); // premiere ligne du mur
   const int yf = toY(cur.floorHeight);   // premiere ligne sous le mur
@@ -319,17 +343,24 @@ void BspRenderer::drawWall(const View &v, int x, int y0, int y1, const Texture *
   if (y0 >= y1)
     return;
 
-  const float worldPerPixel = t / v.focal;
-  const int lf = lightFactor(light, t);
-  const int col = int(std::floor(u));
-  for (int y = y0; y < y1; ++y) {
-    uint32_t c = MISSING_TEXTURE;
-    if (tex) {
-      float z = v.eyeZ + (v.horizon - (y + 0.5f)) * worldPerPixel;
-      c = tex->at(col, int(std::floor(zTop - z)));
-    }
-    v.cv->put(x, y, Color(shade(c, lf)));
+  const int lf = lightFactor(light, t); // constant over a wall column
+  const int stride = v.w;
+  Color *dst = v.pixels + y0 * stride + x;
+
+  if (!tex) {
+    const Color c(shade(MISSING_TEXTURE, lf));
+    for (int y = y0; y < y1; ++y, dst += stride)
+      *dst = c;
+    return;
   }
+
+  // The texture column is constant, and the texture row is a linear function of the screen row
+  const float step = t / v.focal;
+  const float base = zTop - v.eyeZ - (v.horizon - 0.5f) * step;
+  const int th = tex->h, tw = tex->w;
+  const uint32_t *column = tex->px.data() + wrap(fastFloor(u), tw);
+  for (int y = y0; y < y1; ++y, dst += stride)
+    *dst = Color(shade(column[wrap(fastFloor(base + y * step), th) * tw], lf));
 }
 
 // Sol ou plafond (plan horizontal a la hauteur planeZ) entre y0 (inclus) et y1 (exclu).
@@ -339,21 +370,29 @@ void BspRenderer::drawPlane(const View &v, int x, int y0, int y1, const Texture 
                             const Vec2 &ray) const {
   y0 = std::max(y0, 0);
   y1 = std::min(y1, v.h);
-  const float dz = v.eyeZ - planeZ;
-  for (int y = y0; y < y1; ++y) {
-    if (sky) {
-      v.cv->put(x, y, Color(skyColor(y, v.h)));
-      continue;
-    }
-    float dy = y + 0.5f - v.horizon;
-    if (std::fabs(dy) < 0.01f)
-      continue;
-    float d = dz * v.focal / dy;
+  if (y0 >= y1)
+    return;
+
+  const int stride = v.w;
+  Color *dst = v.pixels + y0 * stride + x;
+
+  // The sky test is done once, not on every pixel
+  if (sky) {
+    for (int y = y0; y < y1; ++y, dst += stride)
+      *dst = Color(this->skyRow_[y]);
+    return;
+  }
+
+  const float height = v.eyeZ - planeZ;
+  const uint32_t *texels = tex ? tex->px.data() : nullptr;
+  const int tw = tex ? tex->w : 0, th = tex ? tex->h : 0;
+  for (int y = y0; y < y1; ++y, dst += stride) {
+    const float d = height * this->rowDist_[y];
     if (d <= 0.0f)
       continue;
     uint32_t c = MISSING_TEXTURE;
-    if (tex)
-      c = tex->at(int(std::floor(v.pos.x + ray.x * d)), int(std::floor(v.pos.y + ray.y * d)));
-    v.cv->put(x, y, Color(shade(c, lightFactor(light, d))));
+    if (texels)
+      c = texels[wrap(fastFloor(v.pos.y + ray.y * d), th) * tw + wrap(fastFloor(v.pos.x + ray.x * d), tw)];
+    *dst = Color(shade(c, lightFactor(light, d)));
   }
 }
